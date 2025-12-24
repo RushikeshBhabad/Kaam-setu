@@ -75,8 +75,8 @@ export const initiatePayment = async (req: AuthenticatedRequest, res: Response):
         });
         return;
       }
-      // Use serviceCharge if set, otherwise use visitCharge as fallback
-      amount = booking.serviceCharge || booking.visitCharge;
+      // Total amount = visit charge + service charge
+      amount = (booking.visitCharge || 0) + (booking.serviceCharge || 0);
     } else {
       res.status(400).json({
         success: false,

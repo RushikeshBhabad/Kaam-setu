@@ -325,6 +325,8 @@ export const getUserChats = async (req: AuthenticatedRequest, res: Response): Pr
             id: true,
             bookingNumber: true,
             status: true,
+            customerId: true,
+            providerId: true,
             customer: {
               select: {
                 id: true,
@@ -375,9 +377,27 @@ export const getUserChats = async (req: AuthenticatedRequest, res: Response): Pr
       })
     );
 
+    // Group chats by the other party (provider for customer, customer for provider)
+    // and keep only the most recent chat for each unique pair
+    const uniqueChatsMap = new Map<string, typeof chatsWithUnread[0]>();
+    
+    for (const chat of chatsWithUnread) {
+      // Determine the key based on user role
+      const otherPartyId = userRole === 'PROVIDER' 
+        ? (chat as any).booking?.customerId 
+        : (chat as any).booking?.providerId;
+      
+      if (otherPartyId && !uniqueChatsMap.has(otherPartyId)) {
+        // Keep the first one (most recent due to ordering)
+        uniqueChatsMap.set(otherPartyId, chat);
+      }
+    }
+
+    const uniqueChats = Array.from(uniqueChatsMap.values());
+
     res.json({
       success: true,
-      data: chatsWithUnread,
+      data: uniqueChats,
     });
   } catch (error) {
     console.error('Get user chats error:', error);

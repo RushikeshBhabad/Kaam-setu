@@ -422,7 +422,7 @@ export default function BookingDetailPage() {
                   className="btn btn-primary w-full py-3 flex items-center justify-center gap-2"
                 >
                   <CreditCard size={18} />
-                  Complete Payment (₹{booking.serviceCharge || 0} of ₹{(booking.visitCharge || 0) + (booking.serviceCharge || 0)} Total)
+                  Pay Total Amount (₹{(booking.visitCharge || 0) + (booking.serviceCharge || 0)})
                 </button>
               )}
 
@@ -487,18 +487,23 @@ export default function BookingDetailPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl max-w-md w-full p-6">
             <h2 className="text-xl font-bold mb-4">
-              {paymentType === 'VISIT_CHARGE' ? 'Pay Visit Charge' : 'Pay Service Charge'}
+              {paymentType === 'VISIT_CHARGE' ? 'Pay Visit Charge' : 'Complete Payment'}
             </h2>
             <div className="text-center py-6">
               <div className="text-4xl font-bold text-primary-600 mb-2">
                 ₹{paymentType === 'VISIT_CHARGE' 
                   ? booking.visitCharge 
-                  : (booking.serviceCharge || booking.agreedPrice || booking.estimatedPrice)}
+                  : ((booking.visitCharge || 0) + (booking.serviceCharge || 0))}
               </div>
+              {paymentType === 'SERVICE_CHARGE' && (
+                <div className="text-sm text-secondary-600 mb-2">
+                  (Visit: ₹{booking.visitCharge || 0} + Service: ₹{booking.serviceCharge || 0})
+                </div>
+              )}
               <p className="text-secondary-500">
                 {paymentType === 'VISIT_CHARGE' 
                   ? 'This charge covers the provider visit. Service charges will be billed separately after work completion.'
-                  : 'This is the final payment for the completed service.'}
+                  : 'This is the total payment for the completed service including visit and service charges.'}
               </p>
             </div>
             
