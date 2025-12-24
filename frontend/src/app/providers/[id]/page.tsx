@@ -160,14 +160,16 @@ export default function ProviderDetailPage() {
               <div className="flex flex-col md:flex-row gap-6">
                 <div className="w-24 h-24 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
                   {provider.user?.avatar ? (
-                    <img src={provider.user.avatar} alt={provider.user.name} className="w-full h-full rounded-full object-cover" />
+                    <img src={provider.user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
                   ) : (
                     <User size={40} className="text-primary-600" />
                   )}
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-2xl font-bold">{provider.user?.name}</h1>
+                    <h1 className="text-2xl font-bold">
+                      {provider.user?.firstName} {provider.user?.lastName}
+                    </h1>
                     {provider.isVerified && (
                       <span className="flex items-center gap-1 text-green-600 text-sm">
                         <CheckCircle size={16} />
@@ -180,16 +182,16 @@ export default function ProviderDetailPage() {
                   <div className="flex flex-wrap items-center gap-4 mt-3">
                     <div className="flex items-center gap-1">
                       <Star className="text-yellow-500" size={18} fill="currentColor" />
-                      <span className="font-bold">{provider.rating?.toFixed(1) || '0.0'}</span>
+                      <span className="font-bold">{provider.averageRating?.toFixed(1) || '0.0'}</span>
                       <span className="text-secondary-500">({provider.totalReviews || 0} reviews)</span>
                     </div>
                     <div className="flex items-center gap-1 text-secondary-600">
                       <MapPin size={18} />
-                      <span>{provider.user?.city}</span>
+                      <span>{provider.user?.city}, {provider.user?.state}</span>
                     </div>
                     <div className="flex items-center gap-1 text-secondary-600">
                       <Briefcase size={18} />
-                      <span>{provider.experienceYears} years experience</span>
+                      <span>{provider.experience || 0} years experience</span>
                     </div>
                   </div>
 

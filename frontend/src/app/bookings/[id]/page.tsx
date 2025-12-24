@@ -300,7 +300,7 @@ export default function BookingDetailPage() {
               {isCustomer && (
                 <div className="flex items-center gap-2 mb-4">
                   <Star size={16} className="text-yellow-500" fill="currentColor" />
-                  <span className="font-medium">{booking.provider?.rating?.toFixed(1) || '0.0'}</span>
+                  <span className="font-medium">{booking.provider?.averageRating?.toFixed(1) || '0.0'}</span>
                   <span className="text-secondary-500">({booking.provider?.totalReviews || 0} reviews)</span>
                 </div>
               )}
@@ -422,7 +422,7 @@ export default function BookingDetailPage() {
                   className="btn btn-primary w-full py-3 flex items-center justify-center gap-2"
                 >
                   <CreditCard size={18} />
-                  Pay Service Charge (₹{booking.serviceCharge || 0})
+                  Complete Payment (₹{booking.serviceCharge || 0} of ₹{(booking.visitCharge || 0) + (booking.serviceCharge || 0)} Total)
                 </button>
               )}
 

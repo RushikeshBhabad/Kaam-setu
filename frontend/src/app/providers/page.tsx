@@ -236,14 +236,16 @@ function ProvidersContent() {
                     <div className="flex items-start gap-4">
                       <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
                         {provider.user?.avatar ? (
-                          <img src={provider.user.avatar} alt={provider.user.name} className="w-full h-full rounded-full object-cover" />
+                          <img src={provider.user.avatar} alt="" className="w-full h-full rounded-full object-cover" />
                         ) : (
                           <User size={28} className="text-primary-600" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-lg truncate">{provider.user?.name}</h3>
+                          <h3 className="font-semibold text-lg truncate">
+                            {provider.user?.firstName} {provider.user?.lastName}
+                          </h3>
                           {provider.isVerified && (
                             <CheckCircle size={16} className="text-green-500 flex-shrink-0" />
                           )}
@@ -252,7 +254,7 @@ function ProvidersContent() {
                         <div className="flex items-center gap-2 mt-1">
                           <div className="flex items-center gap-1 text-yellow-500">
                             <Star size={14} fill="currentColor" />
-                            <span className="font-medium text-secondary-900">{provider.rating?.toFixed(1) || '0.0'}</span>
+                            <span className="font-medium text-secondary-900">{provider.averageRating?.toFixed(1) || '0.0'}</span>
                           </div>
                           <span className="text-secondary-400">•</span>
                           <span className="text-sm text-secondary-600">{provider.totalReviews || 0} reviews</span>
@@ -264,7 +266,7 @@ function ProvidersContent() {
                     <div className="mt-4 flex flex-wrap gap-2">
                       {provider.services?.slice(0, 3).map((service: any) => (
                         <span key={service.id} className="text-xs bg-secondary-100 text-secondary-700 px-2 py-1 rounded-full">
-                          {service.name}
+                          {service.serviceType?.name || service.name}
                         </span>
                       ))}
                       {provider.services?.length > 3 && (
@@ -273,20 +275,18 @@ function ProvidersContent() {
                     </div>
 
                     {/* Price Range */}
-                    {provider.services?.[0] && (
-                      <div className="mt-4 flex items-center justify-between text-sm">
-                        <span className="text-secondary-600">Starting from</span>
-                        <span className="font-bold text-primary-600 flex items-center gap-1">
-                          <IndianRupee size={14} />
-                          {Math.min(...provider.services.map((s: any) => s.basePrice))}
-                        </span>
-                      </div>
-                    )}
+                    <div className="mt-4 flex items-center justify-between text-sm">
+                      <span className="text-secondary-600">Starting from</span>
+                      <span className="font-bold text-primary-600 flex items-center gap-1">
+                        <IndianRupee size={14} />
+                        {provider.visitCharge || 200}
+                      </span>
+                    </div>
 
                     {/* Experience & Availability */}
                     <div className="mt-4 pt-4 border-t flex items-center justify-between text-sm">
                       <span className="text-secondary-600">
-                        {provider.experienceYears} yrs experience
+                        {provider.experience || 0} yrs experience
                       </span>
                       <span className={`flex items-center gap-1 ${provider.isAvailable ? 'text-green-600' : 'text-secondary-400'}`}>
                         <Clock size={14} />
