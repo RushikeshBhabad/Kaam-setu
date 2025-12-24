@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { 
   Calendar, Clock, User, MapPin, Star, MessageCircle,
-  ArrowLeft, Loader2, CheckCircle, XCircle, Play, Filter
+  ArrowLeft, Loader2, CheckCircle, XCircle, Play, Filter, IndianRupee, X
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { providerApi } from '@/lib/api';
@@ -37,6 +37,9 @@ export default function ProviderBookingsPage() {
   const queryClient = useQueryClient();
   const { user, isAuthenticated, _hasHydrated } = useAuthStore();
   const [statusFilter, setStatusFilter] = useState('');
+  const [showServiceChargeModal, setShowServiceChargeModal] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState<any>(null);
+  const [serviceCharge, setServiceCharge] = useState('');
 
   useEffect(() => {
     if (_hasHydrated && !isAuthenticated) {
@@ -53,29 +56,49 @@ export default function ProviderBookingsPage() {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ bookingId, status }: { bookingId: string; status: string }) =>
-      providerApi.updateBookingStatus(bookingId, { status }),
+    mutationFn: ({ bookingId, status, serviceCharge }: { bookingId: string; status: string; serviceCharge?: number }) =>
+      providerApi.updateBookingStatus(bookingId, { status, serviceCharge }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['providerBookings'] });
       toast.success('Booking status updated');
+      setShowServiceChargeModal(false);
+      setSelectedBooking(null);
+      setServiceCharge('');
     },
     onError: () => {
       toast.error('Failed to update status');
     },
   });
 
+  const handleCompleteWork = (booking: any) => {
+    setSelectedBooking(booking);
+    setServiceCharge('');
+    setShowServiceChargeModal(true);
+  };
+
+  const submitCompleteWork = () => {
+    if (!selectedBooking) return;
+    
+    const chargeAmount = parseInt(serviceCharge) || 0;
+    updateStatusMutation.mutate({
+      bookingId: selectedBooking.id,
+      status: 'WORK_COMPLETED',
+      serviceCharge: chargeAmount,
+    });
+  };
+
   const bookings = bookingsData?.data?.data || [];
 
   const getNextAction = (status: string) => {
     switch (status) {
       case 'PENDING':
-        return { label: 'Accept', status: 'ACCEPTED', icon: CheckCircle };
+        return { label: 'Accept', status: 'ACCEPTED', icon: CheckCircle, needsServiceCharge: false };
       case 'ACCEPTED':
-        return { label: 'On The Way', status: 'ON_THE_WAY', icon: Play };
+        return { label: 'On The Way', status: 'ON_THE_WAY', icon: Play, needsServiceCharge: false };
       case 'ON_THE_WAY':
-        return { label: 'Start Work', status: 'WORK_STARTED', icon: Play };
+        return { label: 'Start Work', status: 'WORK_STARTED', icon: Play, needsServiceCharge: false };
       case 'WORK_STARTED':
-        return { label: 'Complete Work', status: 'WORK_COMPLETED', icon: CheckCircle };
+        return { label: 'Complete Work', status: 'WORK_COMPLETED', icon: CheckCircle, needsServiceCharge: true };
       default:
         return null;
     }
@@ -144,7 +167,9 @@ export default function ProviderBookingsPage() {
                       <div className="grid md:grid-cols-2 gap-2 text-sm text-secondary-600">
                         <div className="flex items-center gap-2">
                           <User size={16} />
-                          <span>{booking.customer?.name}</span>
+                          <span className="font-medium">
+                            {booking.customer?.firstName} {booking.customer?.lastName}
+                          </span>
                           <span className="text-secondary-400">•</span>
                           <span>{booking.customer?.phone}</span>
                         </div>
@@ -158,18 +183,40 @@ export default function ProviderBookingsPage() {
                             })}
                           </span>
                           <Clock size={16} className="ml-2" />
-                          <span>{booking.timeSlot?.replace('SLOT_', '').replace('_', '-')}</span>
+                          <span>{booking.timeSlot}</span>
                         </div>
                         <div className="flex items-center gap-2 md:col-span-2">
                           <MapPin size={16} />
-                          <span className="truncate">{booking.address}</span>
+                          <span className="truncate">
+                            {booking.serviceAddress || booking.address || 'No address provided'}
+                            {booking.serviceCity && `, ${booking.serviceCity}`}
+                          </span>
                         </div>
                       </div>
 
-                      {booking.description && (
-                        <p className="text-sm text-secondary-500 mt-2 line-clamp-2">
-                          {booking.description}
-                        </p>
+                      {/* Problem Description */}
+                      {(booking.problemTitle || booking.problemDescription) && (
+                        <div className="mt-3 p-3 bg-secondary-50 rounded-lg">
+                          <p className="text-sm font-medium text-secondary-700">
+                            {booking.problemTitle || 'Problem:'}
+                          </p>
+                          {booking.problemDescription && (
+                            <p className="text-sm text-secondary-500 mt-1 line-clamp-2">
+                              {booking.problemDescription}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Completion Date for completed bookings */}
+                      {booking.status === 'COMPLETED' && booking.completedAt && (
+                        <div className="mt-2 text-xs text-green-600">
+                          ✓ Completed on {new Date(booking.completedAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </div>
                       )}
                     </div>
 
@@ -177,21 +224,26 @@ export default function ProviderBookingsPage() {
                     <div className="flex lg:flex-col items-center lg:items-end gap-4">
                       <div className="text-right">
                         <div className="text-xl font-bold text-primary-600">
-                          ₹{booking.agreedPrice || booking.estimatedPrice}
+                          ₹{booking.totalAmount || booking.visitCharge || 200}
                         </div>
                         <div className="text-xs text-secondary-500">
-                          {booking.payment?.status === 'COMPLETED' ? 'Paid' : 
-                           booking.payment?.status === 'ESCROW' ? 'In Escrow' : 'Pending'}
+                          {booking.serviceCharge ? `Service: ₹${booking.serviceCharge}` : 'Visit Charge'}
                         </div>
                       </div>
 
                       <div className="flex gap-2">
                         {nextAction && (
                           <button
-                            onClick={() => updateStatusMutation.mutate({ 
-                              bookingId: booking.id, 
-                              status: nextAction.status 
-                            })}
+                            onClick={() => {
+                              if (nextAction.needsServiceCharge) {
+                                handleCompleteWork(booking);
+                              } else {
+                                updateStatusMutation.mutate({ 
+                                  bookingId: booking.id, 
+                                  status: nextAction.status 
+                                });
+                              }
+                            }}
                             disabled={updateStatusMutation.isPending}
                             className="btn btn-primary btn-sm flex items-center gap-1"
                           >
@@ -238,6 +290,85 @@ export default function ProviderBookingsPage() {
           </div>
         )}
       </main>
+
+      {/* Service Charge Modal */}
+      {showServiceChargeModal && selectedBooking && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">Complete Work</h3>
+              <button 
+                onClick={() => setShowServiceChargeModal(false)}
+                className="p-2 hover:bg-secondary-100 rounded-lg"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="p-4 bg-secondary-50 rounded-lg">
+                <div className="flex justify-between mb-2">
+                  <span className="text-secondary-600">Visit Charge</span>
+                  <span className="font-medium">₹{selectedBooking.visitCharge || 200}</span>
+                </div>
+                <p className="text-sm text-secondary-500">
+                  Add any additional service charge for work done
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Additional Service Charge (₹)
+                </label>
+                <div className="relative">
+                  <IndianRupee size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary-400" />
+                  <input
+                    type="number"
+                    value={serviceCharge}
+                    onChange={(e) => setServiceCharge(e.target.value)}
+                    placeholder="0"
+                    min="0"
+                    className="input pl-10 w-full"
+                  />
+                </div>
+                <p className="text-xs text-secondary-500 mt-1">
+                  Enter 0 if no additional charge is required
+                </p>
+              </div>
+
+              <div className="p-4 bg-primary-50 rounded-lg">
+                <div className="flex justify-between text-lg font-bold">
+                  <span>Total Amount</span>
+                  <span className="text-primary-600">
+                    ₹{(selectedBooking.visitCharge || 200) + (parseInt(serviceCharge) || 0)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowServiceChargeModal(false)}
+                  className="btn btn-outline flex-1"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={submitCompleteWork}
+                  disabled={updateStatusMutation.isPending}
+                  className="btn btn-primary flex-1 flex items-center justify-center gap-2"
+                >
+                  {updateStatusMutation.isPending ? (
+                    <Loader2 className="animate-spin" size={18} />
+                  ) : (
+                    <CheckCircle size={18} />
+                  )}
+                  Complete Work
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

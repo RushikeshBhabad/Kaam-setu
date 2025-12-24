@@ -326,20 +326,19 @@ export default function BookingDetailPage() {
                   <span className="text-secondary-600">Visit Charge</span>
                   <span>₹{booking.visitCharge || 0}</span>
                 </div>
-                {booking.serviceCharge && (
+                {booking.serviceCharge > 0 && (
                   <div className="flex justify-between">
                     <span className="text-secondary-600">Service Charge</span>
                     <span>₹{booking.serviceCharge}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span className="text-secondary-600">Platform Fee (10%)</span>
-                  <span>₹{Math.round((booking.totalAmount || booking.serviceCharge || booking.visitCharge || 0) * 0.1)}</span>
-                </div>
                 <hr />
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span className="text-primary-600">₹{booking.totalAmount || booking.serviceCharge || booking.visitCharge || 0}</span>
+                  <span className="text-primary-600">₹{(booking.visitCharge || 0) + (booking.serviceCharge || 0)}</span>
+                </div>
+                <div className="text-xs text-secondary-500">
+                  * Platform fee included in charges
                 </div>
               </div>
 
@@ -355,11 +354,12 @@ export default function BookingDetailPage() {
                     const visitPaid = visitChargePayment?.status === 'COMPLETED' || visitChargePayment?.status === 'ESCROW';
                     const servicePaid = serviceChargePayment?.status === 'COMPLETED';
                     
-                    if (booking.status === 'COMPLETED' && servicePaid) {
+                    // If booking is COMPLETED, payment must have been done
+                    if (booking.status === 'COMPLETED') {
                       return (
                         <>
                           <CheckCircle className="text-green-600" size={18} />
-                          <span className="text-green-600 font-medium">All Payments Complete</span>
+                          <span className="text-green-600 font-medium">Payment Complete</span>
                         </>
                       );
                     } else if (serviceChargePayment?.status === 'ESCROW') {
@@ -422,7 +422,7 @@ export default function BookingDetailPage() {
                   className="btn btn-primary w-full py-3 flex items-center justify-center gap-2"
                 >
                   <CreditCard size={18} />
-                  Pay Service Charge (₹{booking.serviceCharge || booking.visitCharge})
+                  Pay Service Charge (₹{booking.serviceCharge || 0})
                 </button>
               )}
 

@@ -164,6 +164,8 @@ export default function ChatsPage() {
             <div className="overflow-y-auto">
               {chats.map((chat: any) => {
                 const otherUser = getOtherUser(chat);
+                const serviceName = chat.booking?.serviceType?.name || 'Service';
+                const bookingNumber = chat.booking?.bookingNumber;
                 return (
                   <button
                     key={chat.id}
@@ -191,6 +193,9 @@ export default function ChatsPage() {
                           }
                         </span>
                       </div>
+                      <p className="text-xs text-primary-600 truncate mb-0.5">
+                        {serviceName} {bookingNumber ? `• #${bookingNumber}` : ''}
+                      </p>
                       <p className="text-sm text-secondary-500 truncate">
                         {chat.lastMessage?.content || 'No messages yet'}
                       </p>

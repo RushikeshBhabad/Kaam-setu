@@ -174,13 +174,11 @@ export default function BookingsPage() {
                     </span>
                     <div className="text-right">
                       <div className="font-bold text-primary-600 text-lg">
-                        ₹{booking.agreedPrice || booking.estimatedPrice}
+                        ₹{booking.totalAmount || booking.visitCharge || 200}
                       </div>
-                      {booking.agreedPrice && booking.agreedPrice !== booking.estimatedPrice && (
-                        <div className="text-xs text-secondary-500 line-through">
-                          ₹{booking.estimatedPrice}
-                        </div>
-                      )}
+                      <div className="text-xs text-secondary-500">
+                        {booking.status === 'COMPLETED' ? 'Paid' : 'Pending'}
+                      </div>
                     </div>
                   </div>
                 </div>

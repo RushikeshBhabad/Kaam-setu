@@ -228,31 +228,40 @@ export default function ProviderDetailPage() {
                 {provider.services?.map((service: any) => (
                   <div key={service.id} className="flex items-center justify-between p-3 bg-secondary-50 rounded-lg">
                     <div>
-                      <h3 className="font-medium">{service.name}</h3>
-                      <p className="text-sm text-secondary-600">{service.description}</p>
+                      <h3 className="font-medium">{service.serviceType?.name || service.name}</h3>
+                      <p className="text-sm text-secondary-600">{service.serviceType?.description || service.description}</p>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold text-primary-600">₹{service.basePrice}</div>
+                      <div className="font-bold text-primary-600">₹{service.customVisitCharge || provider.visitCharge || 200}</div>
                       <div className="text-xs text-secondary-500">starting price</div>
                     </div>
                   </div>
                 ))}
+                {(!provider.services || provider.services.length === 0) && (
+                  <p className="text-secondary-500 text-center py-4">No services listed yet</p>
+                )}
               </div>
             </div>
 
             {/* Reviews */}
             <div className="card p-6">
               <h2 className="text-lg font-bold mb-4">Reviews</h2>
-              {provider.reviews?.length > 0 ? (
+              {provider.reviewsReceived?.length > 0 ? (
                 <div className="space-y-4">
-                  {provider.reviews.slice(0, 5).map((review: any) => (
+                  {provider.reviewsReceived.slice(0, 5).map((review: any) => (
                     <div key={review.id} className="border-b border-secondary-100 pb-4 last:border-0 last:pb-0">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="w-10 h-10 bg-secondary-100 rounded-full flex items-center justify-center">
-                          <User size={18} className="text-secondary-500" />
+                          {review.customer?.avatar ? (
+                            <img src={review.customer.avatar} alt="" className="w-full h-full rounded-full object-cover" />
+                          ) : (
+                            <User size={18} className="text-secondary-500" />
+                          )}
                         </div>
                         <div>
-                          <div className="font-medium">{review.customer?.name}</div>
+                          <div className="font-medium">
+                            {review.customer?.firstName} {review.customer?.lastName}
+                          </div>
                           <div className="flex items-center gap-1">
                             {[...Array(5)].map((_, i) => (
                               <Star 
@@ -292,14 +301,12 @@ export default function ProviderDetailPage() {
                   </span>
                 </div>
 
-                {provider.services?.[0] && (
-                  <div className="p-3 bg-secondary-50 rounded-lg">
-                    <div className="text-sm text-secondary-500">Starting from</div>
-                    <div className="text-2xl font-bold text-primary-600">
-                      ₹{Math.min(...provider.services.map((s: any) => s.basePrice))}
-                    </div>
+                <div className="p-3 bg-secondary-50 rounded-lg">
+                  <div className="text-sm text-secondary-500">Starting from</div>
+                  <div className="text-2xl font-bold text-primary-600">
+                    ₹{provider.visitCharge || 200}
                   </div>
-                )}
+                </div>
 
                 <button 
                   onClick={() => setShowBookingModal(true)}

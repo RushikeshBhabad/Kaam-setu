@@ -308,6 +308,14 @@ export const getProviderBookings = async (req: AuthenticatedRequest, res: Respon
               id: true,
             },
           },
+          payments: {
+            select: {
+              id: true,
+              status: true,
+              paymentType: true,
+              amount: true,
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip,
